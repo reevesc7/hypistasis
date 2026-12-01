@@ -8,6 +8,7 @@ from numpy.typing import ArrayLike, NDArray
 
 Geno = NDArray[np.float64]
 GenoLike = ArrayLike
+Mask = NDArray[np.bool_]
 
 
 Pheno = dict[str, Any]
