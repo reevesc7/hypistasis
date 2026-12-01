@@ -94,7 +94,7 @@ class Equals(PassFail):
 
 
 @dataclass(frozen=True)
-class AllActive(PassFail):
+class AllSet(PassFail):
     parents: tuple[str, ...]
 
     def get_parents(self) -> tuple[str, ...]: return self.parents
@@ -104,7 +104,7 @@ class AllActive(PassFail):
 
 
 @dataclass(frozen=True)
-class AnyActive(PassFail):
+class AnySet(PassFail):
     parents: tuple[str, ...]
 
     def get_parents(self) -> tuple[str, ...]: return self.parents
