@@ -21,6 +21,9 @@ class FrozenSchema:
             for gene in self._genes.values()
             for parent in gene.rule.get_parents()
         }
+        if len(missing := parents - self._genes.keys()) != 0:
+            raise KeyError("Missing parents in "
+                f"{type(self).__name__!r}: {sorted(missing)}")
         hidden = {name for name, gene in self._genes.items() if gene.hidden}
         if len(dead := hidden - parents) != 0:
             warnings.warn(f"Dead genes in {type(self).__name__!r}: {sorted(dead)}")
