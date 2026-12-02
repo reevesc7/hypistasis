@@ -3,7 +3,7 @@ from collections.abc import Hashable
 from dataclasses import dataclass, KW_ONLY
 from typing import Callable, Protocol, runtime_checkable
 from .domains import Const, Domain, OMIT
-from .types import PhenoProxy, SupportsEqNe, SupportsRichComparison, OMITTED
+from ._types import PhenoProxy, SupportsEqNe, SupportsRichComparison, OMITTED
 
 
 @runtime_checkable

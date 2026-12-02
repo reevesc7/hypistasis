@@ -1,6 +1,6 @@
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from .types import ToRng
+from ._types import ToRng
 
 
 def random_geno(

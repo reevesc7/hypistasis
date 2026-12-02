@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Callable
 import numpy as np
-from .types import Geno, GenoLike, Mask, ToRng
+from ._types import Geno, GenoLike, Mask, ToRng
 
 
 def reflect(geno: GenoLike) -> Geno:

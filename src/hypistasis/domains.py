@@ -4,7 +4,7 @@ from dataclasses import dataclass, KW_ONLY
 from functools import cached_property
 from itertools import accumulate
 from typing import Any, Final
-from hypistasis.types import OmittedT, OMITTED
+from ._types import OmittedT, OMITTED
 
 
 class Domain(ABC):

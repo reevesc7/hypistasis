@@ -8,7 +8,7 @@ import numpy as np
 from .gene import Gene, GeneMetaKey
 from .geno import random_geno, validate_geno
 from .rules import Rule
-from .types import Geno, GenoLike, Pheno, PhenoProxy, FrozenPheno, ToRng, OMITTED
+from ._types import Geno, GenoLike, Pheno, PhenoProxy, FrozenPheno, ToRng, OMITTED
 
 
 @dataclass(frozen=True)
