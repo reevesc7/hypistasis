@@ -1,11 +1,12 @@
-from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import InitVar, dataclass
 from functools import cached_property
 from graphlib import TopologicalSorter
-from typing import Any
+from typing import overload
+
 import warnings
 import numpy as np
-from .gene import Gene, GeneMetaKey
+
+from .gene import Gene
 from .geno import random_geno, validate_geno
 from .rules import Rule
 from ._types import Geno, GenoLike, Pheno, PhenoProxy, FrozenPheno, ToRng, OMITTED
@@ -14,22 +15,37 @@ from ._types import Geno, GenoLike, Pheno, PhenoProxy, FrozenPheno, ToRng, OMITT
 @dataclass(frozen=True)
 class FrozenSchema:
     _genes: frozendict[str, Gene]
+    strict: InitVar[bool] = False
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, strict: bool) -> None:
         parents = {
             parent
             for gene in self._genes.values()
             for parent in gene.rule.get_parents()
         }
         if len(missing := parents - self._genes.keys()) != 0:
-            raise KeyError("Missing parents in "
-                f"{type(self).__name__!r}: {sorted(missing)}")
+            msg = (f"Missing parents in {type(self).__name__!r} will be "
+                f"treated as {OMITTED!r}: {sorted(missing)}")
+            if strict:
+                raise KeyError(msg)
+            warnings.warn(msg, stacklevel=3)
         hidden = {name for name, gene in self._genes.items() if gene.hidden}
         if len(dead := hidden - parents) != 0:
-            warnings.warn(f"Dead genes in {type(self).__name__!r}: {sorted(dead)}")
+            msg = f"Dead genes in {type(self).__name__!r}: {sorted(dead)}"
+            if strict:
+                raise ValueError(msg)
+            warnings.warn(msg, stacklevel=3)
 
     def __getitem__(self, name: str) -> Gene: return self._genes[name]
-    def get(self, name: str) -> Gene | None: return self._genes.get(name)
+
+    @overload
+    def get(self, name: str, default: None) -> Gene | None: ...
+
+    @overload
+    def get[_T](self, name: str, default: _T) -> Gene | _T: ...
+
+    def get[_T](self, name: str, default: _T | None = None) -> Gene | _T | None:
+        return self._genes.get(name, default)
 
     @cached_property
     def size(self) -> int:
@@ -41,7 +57,11 @@ class FrozenSchema:
             name: gene.rule.get_parents()
             for name, gene in self._genes.items()
         }
-        return tuple(TopologicalSorter(graph).static_order())
+        return tuple(
+            name
+            for name in TopologicalSorter(graph).static_order()
+            if name in self._genes
+        )
 
     @cached_property
     def _resolution_data(self) -> tuple[tuple[int, str, Rule], ...]:
@@ -51,14 +71,22 @@ class FrozenSchema:
             for name in self.topo_order
         )
 
-    def pheno(self, geno: GenoLike) -> FrozenPheno:
+    def pheno(
+        self,
+        geno: GenoLike,
+        fallbacks: Pheno = {},
+        overrides: Pheno = {},
+    ) -> FrozenPheno:
         geno = np.asarray(geno)
         validate_geno(geno)
         if geno.size != self.size:
-            raise ValueError(f"Genome size  must match Schema size, {self.size}; "
+            raise ValueError(f"Genome size must match Schema size, {self.size}; "
                 f"received size {geno.size} genome")
-        pheno: Pheno = {}
+        pheno: Pheno = fallbacks
         for index, name, rule in self._resolution_data:
+            if name in overrides:
+                pheno[name] = overrides[name]
+                continue
             pheno[name] = rule(PhenoProxy(pheno)).get_value(geno[index])
         return FrozenPheno(**{
             name: pheno[name]
@@ -66,20 +94,13 @@ class FrozenSchema:
             if not gene.hidden and pheno[name] is not OMITTED
         })
 
-    def get_metadata(
+    # TODO: Remove?
+    def random(
         self,
-        key: GeneMetaKey,
-        default: Any,
-        overrides: Mapping[str, Any] = {},
-    ) -> list[Any]:
-        if len(unknown_names := overrides.keys() - self._genes.keys()) != 0:
-            warnings.warn(f"Unknown override gene names: {sorted(unknown_names)}")
-        return [
-            overrides.get(name, gene.meta.get(key, default))
-            for name, gene in self._genes.items()
-        ]
-
-    def random(self, rng: ToRng = None) -> tuple[Geno, FrozenPheno]:
+        fallbacks: Pheno = {},
+        overrides: Pheno = {},
+        rng: ToRng = None,
+    ) -> tuple[Geno, FrozenPheno]:
         rng = np.random.default_rng(rng)
         geno = random_geno(self.size, rng=rng)
-        return geno, self.pheno(geno)
+        return geno, self.pheno(geno, fallbacks, overrides)
