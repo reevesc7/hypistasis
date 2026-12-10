@@ -4,6 +4,7 @@ from dataclasses import dataclass, KW_ONLY
 from functools import cached_property
 from itertools import accumulate
 from typing import Any, Final
+
 from ._types import OmittedT, OMITTED
 
 
@@ -14,7 +15,9 @@ class Domain(ABC):
 
 @dataclass(frozen=True)
 class Omit(Domain):
-    def get_value(self, gene: float) -> OmittedT: return OMITTED
+    def get_value(self, gene: float) -> OmittedT:
+        _ = gene
+        return OMITTED
 
 
 OMIT: Final = Omit()
@@ -23,7 +26,9 @@ OMIT: Final = Omit()
 @dataclass(frozen=True)
 class Const(Domain):
     value: Any
-    def get_value(self, gene: float) -> Any: return self.value
+    def get_value(self, gene: float) -> Any:
+        _ = gene
+        return self.value
 
 
 @dataclass(frozen=True)
@@ -66,7 +71,7 @@ class Integer(Domain):
 
 
 @dataclass(frozen=True)
-class Choice(Domain, ABC):
+class Choice(Domain):
     choices: tuple[Any, ...]
     _: KW_ONLY
     ordinal: bool = False
