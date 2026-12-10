@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+
+jobs:
+  python-compat:
+    strategy:
+      matrix:
+        python-version: ["3.15"]
+        resolution: ["--resolution lowest-direct", "--upgrade"]
+    uses: ./.github/workflows/_run_tests.yml
+    with:
+      python-version: ${{ matrix.python-version }}
+      uv-opts: "${{ matrix.resolution }}"
