@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 from typing import Callable
+
 import numpy as np
 from ._types import Geno, GenoLike, Mask, ToRng
 
 
-def reflect(geno: GenoLike) -> Geno:
+def reflect_normalize(geno: GenoLike) -> Geno:
     geno = np.asarray(geno)
     y = np.mod(geno, 2.0)
     return np.minimum(np.where(y > 1.0, 2.0 - y, y), np.nextafter(1.0, 0.0))
