@@ -1,9 +1,10 @@
-from collections.abc import Hashable, Mapping, Set
+from collections.abc import Hashable, Mapping, Set as AbstractSet
 from functools import singledispatch
+
 import numpy as np
 
 
-ATOMS = frozenset({str, int, float, bool, bytes, complex, type(None)})
+ATOMIC_TYPES = frozenset({str, int, float, bool, bytes, complex, type(None)})
 
 
 def enter_container(obj, path: frozenset[int]) -> frozenset[int]:
@@ -16,7 +17,7 @@ def enter_container(obj, path: frozenset[int]) -> frozenset[int]:
 
 @singledispatch
 def freeze(obj, path: frozenset[int] = frozenset()) -> Hashable:
-    if type(obj) in ATOMS:
+    if type(obj) in ATOMIC_TYPES:
         if obj != obj:
             return type(obj), "nan"
         return type(obj), obj
@@ -26,7 +27,7 @@ def freeze(obj, path: frozenset[int] = frozenset()) -> Hashable:
             (freeze(key, path), freeze(value, path))
             for key, value in obj.items()
         )
-    if isinstance(obj, Set):
+    if isinstance(obj, AbstractSet):
         path = enter_container(obj, path)
         return type(obj), frozenset(freeze(el, path) for el in obj)
     if isinstance(obj, (list, tuple)):
