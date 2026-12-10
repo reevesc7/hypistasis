@@ -1,14 +1,21 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Reversible, Sequence
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Any, Final, Protocol
+from typing import Any, Final, Protocol, TypeVar
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 
-Geno = NDArray[np.float64]
-GenoLike = ArrayLike
-Mask = NDArray[np.bool_]
+T = TypeVar("T")
+
+
+type Ordered[T] = Iterator[T] | Reversible[T]
+
+
+type Geno = NDArray[np.float64]
+type GenoLike = ArrayLike
+type Mask = NDArray[np.bool_]
 
 
 Pheno = dict[str, Any]
@@ -16,7 +23,7 @@ PhenoProxy = MappingProxyType[str, Any]
 FrozenPheno = frozendict[str, Any]
 
 
-ToRng = (int
+type ToRng = (int
     | Sequence[int]
     | np.random.BitGenerator
     | np.random.Generator
@@ -40,7 +47,17 @@ class SupportsRichComparison(Protocol):
 
 class OmittedT(StrEnum):
     OMITTED = "OMITTED"
-    def __repr__(self) -> str: return self.OMITTED.name
+    def __str__(self) -> str: return self.OMITTED.name
+    def __repr__(self) -> str: return repr(str(self))
 
 
 OMITTED: Final = OmittedT.OMITTED
+
+
+class UnsetT(StrEnum):
+    UNSET = "UNSET"
+    def __str__(self) -> str: return self.UNSET.name
+    def __repr__(self) -> str: return repr(str(self))
+
+
+UNSET: Final = UnsetT.UNSET

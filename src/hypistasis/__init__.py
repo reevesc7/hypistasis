@@ -1,6 +1,10 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from ._types import (
+    OMITTED,
+    UNSET,
+    OmittedT,
+    UnsetT,
     Geno,
     GenoLike,
     Mask,
@@ -10,12 +14,14 @@ from ._types import (
     ToRng,
     SupportsEqNe,
     SupportsRichComparison,
-    OmittedT,
-    OMITTED,
 )
 
 
 __all__ = [
+    "OMITTED",
+    "UNSET",
+    "OmittedT",
+    "UnsetT",
     "Geno",
     "GenoLike",
     "Mask",
@@ -25,8 +31,6 @@ __all__ = [
     "ToRng",
     "SupportsEqNe",
     "SupportsRichComparison",
-    "OmittedT",
-    "OMITTED",
 ]
 
 
