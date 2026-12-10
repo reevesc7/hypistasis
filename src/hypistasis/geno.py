@@ -1,17 +1,18 @@
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+
 from ._types import ToRng
 
 
 def random_geno(
     size: int,
-    shape: int | tuple[int, ...] = (),
+    batch_shape: int | tuple[int, ...] = (),
     rng: ToRng = None,
 ) -> NDArray[np.float64]:
     rng = np.random.default_rng(rng)
-    if not isinstance(shape, tuple):
-        shape = shape,
-    return rng.random(shape + (size,))
+    if not isinstance(batch_shape, tuple):
+        batch_shape = batch_shape,
+    return rng.random((*batch_shape, size))
 
 
 def validate_genos(genos: ArrayLike) -> None:
