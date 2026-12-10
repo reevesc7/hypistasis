@@ -1,3 +1,5 @@
+from importlib.metadata import PackageNotFoundError, version
+
 from ._types import (
     Geno,
     GenoLike,
@@ -26,3 +28,9 @@ __all__ = [
     "OmittedT",
     "OMITTED",
 ]
+
+
+try:
+    __version__ = version("hypistasis")
+except PackageNotFoundError:
+    __version__ = "0.0.0"

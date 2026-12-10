@@ -1,21 +1,35 @@
 [project]
 name = "hypistasis"
-version = "0.1.0"
-description = "Add your description here"
+description = "Conditional search spaces for evolutionary optimization"
+authors = [{ name = "Chris Reeves", email = "reeves.chris.allan@gmail.com" }]
+dynamic = ["version"]
 readme = "README.md"
 requires-python = ">=3.15"
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.LESSER"]
 dependencies = [
     "numpy>=2.5.5",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
 [dependency-groups]
 dev = [
-    "pytest>=9.2.0",
+    "pytest>=9.0.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/reevesc7/hypistasis.git"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+version_scheme = "no-guess-dev"
+local_scheme = "node-and-date"
+fallback_version = "0.0.0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

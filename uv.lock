@@ -13,7 +13,6 @@ wheels = [
 
 [[package]]
 name = "hypistasis"
-version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
@@ -28,7 +27,7 @@ dev = [
 requires-dist = [{ name = "numpy", specifier = ">=2.5.5" }]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=9.2.0" }]
+dev = [{ name = "pytest", specifier = ">=9.0.0" }]
 
 [[package]]
 name = "iniconfig"
