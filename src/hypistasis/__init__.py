@@ -1,37 +1,24 @@
 from importlib.metadata import PackageNotFoundError, version
 
-from ._types import (
-    OMITTED,
-    UNSET,
-    OmittedT,
-    UnsetT,
-    Geno,
-    GenoLike,
-    Mask,
-    Pheno,
-    PhenoProxy,
-    FrozenPheno,
-    ToRng,
-    SupportsEqNe,
-    SupportsRichComparison,
-)
+from . import domains, rules, typing
+from ._schema import Gene, FrozenSchema, Schema, hidden
+from ._sentinels import OMITTED
 
 
 __all__ = [
+    "domains",
+    "rules",
+    "typing",
+    "Gene",
+    "FrozenSchema",
+    "Schema",
+    "hidden",
     "OMITTED",
-    "UNSET",
-    "OmittedT",
-    "UnsetT",
-    "Geno",
-    "GenoLike",
-    "Mask",
-    "Pheno",
-    "PhenoProxy",
-    "FrozenPheno",
-    "ToRng",
-    "SupportsEqNe",
-    "SupportsRichComparison",
 ]
+
+
+for _cls in (Gene, Schema, FrozenSchema):
+    _cls.__module__ = __name__
 
 
 try:

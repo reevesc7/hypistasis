@@ -51,7 +51,7 @@ def _(obj: np.ndarray, path: frozenset[int] = frozenset()) -> Hashable:
 
 
 @freeze.register(np.generic)
-def _(obj: np.generic, _path) -> Hashable:
+def _(obj: np.generic, _path: frozenset[int] = frozenset()) -> Hashable:
     if obj.dtype.kind in "fc":
         item = obj.item()
         if item != item:

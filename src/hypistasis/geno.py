@@ -1,28 +1,33 @@
 import numpy as np
-from numpy.typing import ArrayLike, NDArray
 
-from ._types import ToRng
+from ._typing import Geno, GenoLike, ToRng
+
+
+def _as_tuple(value: int | tuple[int, ...]) -> tuple[int, ...]:
+    return value if isinstance(value, tuple) else (value,)
+
+
+def zero_geno(size: int, batch_shape: int | tuple[int, ...] = ()) -> Geno:
+    return np.zeros((*_as_tuple(batch_shape), size), np.float64)
 
 
 def random_geno(
     size: int,
     batch_shape: int | tuple[int, ...] = (),
     rng: ToRng = None,
-) -> NDArray[np.float64]:
+) -> Geno:
     rng = np.random.default_rng(rng)
-    if not isinstance(batch_shape, tuple):
-        batch_shape = batch_shape,
-    return rng.random((*batch_shape, size))
+    return rng.random((*_as_tuple(batch_shape), size))
 
 
-def validate_genos(genos: ArrayLike) -> None:
-    genos = np.asarray(genos)
+def validate_genos(genos: GenoLike) -> None:
+    genos = np.asarray(genos, np.float64)
     if not ((genos >= 0.0) & (genos < 1.0)).all():
         raise ValueError("Genome must only contain values in [0.0, 1.0)")
 
 
-def validate_geno(geno: ArrayLike) -> None:
-    geno = np.asarray(geno)
+def validate_geno(geno: GenoLike) -> None:
+    geno = np.asarray(geno, np.float64)
     if geno.ndim != 1:
         raise ValueError(f"Genome must be 1D; received shape {geno.shape}")
     validate_genos(geno)

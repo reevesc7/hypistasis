@@ -1,11 +1,18 @@
 from abc import ABC, abstractmethod
-from collections.abc import Hashable, Iterable, Mapping
+from collections.abc import Hashable, Mapping
 from dataclasses import KW_ONLY, dataclass, replace
 from typing import Any, Callable, Self
 import warnings
 
+from ._sentinels import OMITTED
+from ._typing import (
+    IterableNotStr,
+    OrderedNotStr,
+    PhenoProxy,
+    SupportsEqNe,
+    SupportsRichComparison,
+)
 from .domains import Const, Domain, OMIT
-from ._types import Ordered, PhenoProxy, SupportsEqNe, SupportsRichComparison, OMITTED
 
 
 @dataclass(frozen=True)
@@ -35,8 +42,8 @@ class Always(Rule):
 class Func(Rule):
     func: Callable[..., Domain]
     _: KW_ONLY
-    parents: Ordered[str] = ()
-    kw_parents: Iterable[str] | Mapping[str, str] = frozendict()
+    parents: OrderedNotStr[str] = ()
+    kw_parents: IterableNotStr[str] | Mapping[str, str] = frozendict()
 
     def __post_init__(self) -> None:
         """Cast `parents` to `tuple` and `kw_parents` to `frozendict`."""
@@ -62,7 +69,7 @@ class Func(Rule):
 
 @dataclass(frozen=True)
 class FirstOr(Rule):
-    parents: Ordered[str]
+    parents: OrderedNotStr[str]
     domain: Domain
 
     def __post_init__(self) -> None:
@@ -95,7 +102,7 @@ class PassFail(Rule, ABC):
 @dataclass(frozen=True)
 class In(PassFail):
     parent: str
-    values: Iterable[Hashable]
+    values: IterableNotStr[Hashable]
 
     def __post_init__(self) -> None:
         """Cast `values` to `frozenset`."""
@@ -142,7 +149,7 @@ class Equals(PassFail):
 
 @dataclass(frozen=True)
 class AllSet(PassFail):
-    parents: Iterable[str]
+    parents: IterableNotStr[str]
 
     def __post_init__(self) -> None:
         """Cast `parents` to `tuple`."""
@@ -157,7 +164,7 @@ class AllSet(PassFail):
 
 @dataclass(frozen=True)
 class AnySet(PassFail):
-    parents: Iterable[str]
+    parents: IterableNotStr[str]
 
     def __post_init__(self) -> None:
         """Cast `parents` to `tuple`."""

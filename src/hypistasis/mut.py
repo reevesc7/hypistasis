@@ -1,7 +1,7 @@
 from typing import Callable
 
 import numpy as np
-from ._types import Geno, GenoLike, Mask, ToRng
+from ._typing import Geno, GenoLike, Mask, ToRng
 
 
 def reflect_normalize(geno: GenoLike) -> Geno:
@@ -31,13 +31,12 @@ def select_min_k_genes(mask: Mask, min_k: int, rng: ToRng = None) -> Mask:
     rng = np.random.default_rng(rng)
     unselected = unselected_genos(mask, min_k)
     if unselected.any():
-        print(mask)
+        mask = mask.copy()
         mask[unselected] = select_k_genes(
             min_k,
             mask.shape,
             rng,
         )[unselected]
-        print(mask)
     return mask
 
 

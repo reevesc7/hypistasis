@@ -1,16 +1,13 @@
-from collections.abc import Iterator, Reversible, Sequence
-from enum import StrEnum
+from collections.abc import Iterable, Iterator, Reversible, Sequence
 from types import MappingProxyType
-from typing import Any, Final, Protocol, TypeVar
+from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 
-T = TypeVar("T")
-
-
-type Ordered[T] = Iterator[T] | Reversible[T]
+type IterableNotStr[_T] = Iterable[_T] & ~(str | bytes)
+type OrderedNotStr[_T] = (Iterator[_T] | Reversible[_T]) & ~(str | bytes)
 
 
 type Geno = NDArray[np.float64]
@@ -43,21 +40,3 @@ class SupportsRichComparison(Protocol):
     def __gt__(self, other: Any, /) -> bool: ...
     def __le__(self, other: Any, /) -> bool: ...
     def __ge__(self, other: Any, /) -> bool: ...
-
-
-class OmittedT(StrEnum):
-    OMITTED = "OMITTED"
-    def __str__(self) -> str: return self.OMITTED.name
-    def __repr__(self) -> str: return repr(str(self))
-
-
-OMITTED: Final = OmittedT.OMITTED
-
-
-class UnsetT(StrEnum):
-    UNSET = "UNSET"
-    def __str__(self) -> str: return self.UNSET.name
-    def __repr__(self) -> str: return repr(str(self))
-
-
-UNSET: Final = UnsetT.UNSET
