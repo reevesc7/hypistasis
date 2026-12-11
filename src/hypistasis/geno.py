@@ -31,3 +31,15 @@ def validate_geno(geno: GenoLike) -> None:
     if geno.ndim != 1:
         raise ValueError(f"Genome must be 1D; received shape {geno.shape}")
     validate_genos(geno)
+
+
+def as_valid_genos(genos: GenoLike) -> Geno:
+    genos = np.asarray(genos, np.float64)
+    validate_genos(genos)
+    return genos
+
+
+def as_valid_geno(geno: GenoLike) -> Geno:
+    geno = np.asarray(geno, np.float64)
+    validate_geno(geno)
+    return geno

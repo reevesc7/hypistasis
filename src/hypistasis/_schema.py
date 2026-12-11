@@ -5,12 +5,11 @@ from graphlib import TopologicalSorter
 from typing import Any, Literal, Self
 
 import warnings
-import numpy as np
 
 from ._sentinels import OMITTED, UNSET
 from ._typing import Geno, GenoLike, Pheno, PhenoProxy, FrozenPheno, ToRng
 from .domains import Const, Domain
-from .geno import random_geno, validate_geno, zero_geno
+from .geno import as_valid_geno, random_geno, zero_geno
 from .rules import Always, Rule
 
 
@@ -94,8 +93,7 @@ class FrozenSchema(Mapping[str, Gene]):
         return tuple(name for name, gene in self._genes.items() if not gene.hidden)
 
     def _geno_as_list(self, geno: GenoLike) -> list[float]:
-        geno = np.asarray(geno, np.float64)
-        validate_geno(geno)
+        geno = as_valid_geno(geno)
         if geno.size != self.size:
             raise ValueError(f"Genome size must match Schema size, {self.size}; "
                 f"received size {geno.size} genome")
@@ -154,14 +152,12 @@ class FrozenSchema(Mapping[str, Gene]):
             name not in self._non_hidden_genes,
         ) for name, value in pheno.items()}
 
-    # TODO: Remove?
     def random(
         self,
         fallbacks: Pheno | None = None,
         overrides: Pheno | None = None,
         rng: ToRng = None,
     ) -> tuple[Geno, FrozenPheno]:
-        rng = np.random.default_rng(rng)
         geno = random_geno(self.size, rng=rng)
         return geno, self.pheno(geno, fallbacks, overrides)
 
