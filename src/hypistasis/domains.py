@@ -4,7 +4,7 @@ from dataclasses import dataclass, KW_ONLY
 from functools import cached_property
 from itertools import accumulate
 import math
-from typing import Any, Final
+from typing import Any, ClassVar, Final
 
 from ._sentinels import OMITTED, OmittedT
 from ._typing import OrderedNotStr
@@ -113,9 +113,10 @@ class Integer(Domain):
 
 @dataclass(frozen=True)
 class Choice(Domain):
+    k: ClassVar[int] = 2 ** 20
     choices: OrderedNotStr[Any]
     _: KW_ONLY
-    # ordinal: bool = False # TODO: Enable non-ordinal encoding, somehow...
+    ordinal: bool = False
     weights: OrderedNotStr[float] | None = None
 
     def __post_init__(self) -> None:
@@ -143,9 +144,13 @@ class Choice(Domain):
 
     def get_value(self, gene: float) -> Any:
         choices = tuple(self.choices)
+        if self.ordinal:
+            t = gene
+        else:
+            t = (self.k * gene) % 1.0
         if self.weights is None:
-            return choices[int(len(choices) * gene)]
-        index = bisect_right(self._cumulative_weights, gene)
+            return choices[int(len(choices) * t)]
+        index = bisect_right(self._cumulative_weights, t)
         return choices[min(index, len(choices) - 1)]
 
     def encode(self, value: Any) -> float:
