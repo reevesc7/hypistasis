@@ -25,6 +25,7 @@ class Gene:
 
 @dataclass(frozen=True, slots=True)
 class ResolvedGeneInfo:
+    name: str
     domain: Domain
     value: Any
     hidden: bool
@@ -147,6 +148,7 @@ class FrozenSchema(Mapping[str, Gene]):
     ) -> dict[str, ResolvedGeneInfo]:
         pheno, domains = self._resolve(geno, fallbacks, overrides)
         return {name: ResolvedGeneInfo(
+            name,
             domains[name],
             value,
             name not in self._non_hidden_genes,
