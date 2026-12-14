@@ -42,7 +42,7 @@ select = [
     "TID252",
     "E",
     "W",
-    # "D",
+    "D",
     "F",
     "PYI",
     "F401",  # unused imports
