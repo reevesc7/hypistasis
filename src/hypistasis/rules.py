@@ -117,8 +117,8 @@ class In(PassFail):
 @dataclass(frozen=True)
 class InRange(PassFail):
     parent: str
-    lo: SupportsRichComparison
-    hi: SupportsRichComparison
+    lo: SupportsRichComparison = float("-inf")
+    hi: SupportsRichComparison = float("inf")
 
     def get_parents(self) -> tuple[str, ...]:
         return self.parent,
