@@ -178,7 +178,8 @@ class FrozenSchema(Mapping[str, Gene]):
                 value = target.get(name, OMITTED)
                 geno[index] = domain.encode(value)
             except Exception as exc:
-                exc.add_note(f"while encoding gene {name!r}: {value!r} vs {domain!r}")
+                exc.add_note(f"while encoding gene {name!r}: "
+                    f"value {value!r} into domain {domain!r}")
                 raise
         if verify:
             back = self.pheno(geno, include_hidden=True)
