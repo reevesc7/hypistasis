@@ -56,7 +56,8 @@ class Func(Rule):
             }))
 
     def get_parents(self) -> tuple[str, ...]:
-        return (*self.parents, *self.kw_parents)
+        assert isinstance(self.kw_parents, frozendict)
+        return (*self.parents, *self.kw_parents.values())
 
     def __call__(self, pheno: PhenoProxy) -> Domain:
         assert isinstance(self.kw_parents, frozendict)
