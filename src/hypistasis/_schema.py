@@ -2,13 +2,14 @@ from collections.abc import Iterator, Mapping, MutableMapping
 from dataclasses import InitVar, dataclass, replace
 from functools import cached_property
 from graphlib import TopologicalSorter
+import math
 from typing import Any, Literal, Self
 
 import warnings
 
 from ._sentinels import OMITTED, UNSET
-from ._typing import Geno, GenoLike, Pheno, PhenoProxy, FrozenPheno, ToRng
-from .domains import Const, Domain
+from ._typing import Geno, GenoLike, Pheno, PhenoLike, PhenoProxy, FrozenPheno, ToRng
+from .domains import Const, Domain, Omit
 from .geno import as_valid_geno, random_geno, zero_geno
 from .rules import Always, Rule
 
@@ -161,15 +162,36 @@ class FrozenSchema(Mapping[str, Gene]):
         geno = random_geno(self.size, rng=rng)
         return geno, self.pheno(geno, fallbacks, overrides)
 
-    def geno_from(self, pheno: Mapping[str, Any]) -> Geno:
-        pheno_view = PhenoProxy(pheno)
+    def geno_from(self, pheno: PhenoLike, *, verify: bool = True) -> Geno:
+        target = dict(pheno)
+        pheno_view = PhenoProxy(target)
         geno = zero_geno(self.size)
         for index, name, rule in self._resolution_data:
             try:
-                geno[index] = rule(pheno_view).encode(pheno.get(name, OMITTED))
+                domain = rule(pheno_view)
+                if (
+                    self._genes[name].hidden
+                    and name not in target
+                    and isinstance(domain, (Const, Omit))
+                ):
+                    target[name] = domain.get_value(0.5)
+                value = target.get(name, OMITTED)
+                geno[index] = domain.encode(value)
             except Exception as exc:
-                exc.add_note(f"while encoding gene {name!r}")
+                exc.add_note(f"while encoding gene {name!r}: {value!r} vs {domain!r}")
                 raise
+        if verify:
+            back = self.pheno(geno, include_hidden=True)
+            included = {
+                name: value
+                for name, value in target.items()
+                if name in self._genes and value is not OMITTED
+            }
+            if back.keys() != included.keys() or not all(
+                _is_same(back[name], included[name])
+                for name in included
+            ):
+                raise ValueError("Phenotype is not reachable from this schema")
         return geno
 
 
@@ -250,3 +272,9 @@ def _as_gene(value: Any) -> Gene:
     if isinstance(value, Gene):
         return value
     return Gene(_as_rule(value))
+
+
+def _is_same(a: Any, b: Any) -> bool:
+    if isinstance(a, float) and isinstance(b, float):
+        return math.isclose(a, b, rel_tol=1e-9)
+    return type(a) is type(b) and a == b
