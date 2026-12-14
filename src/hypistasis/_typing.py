@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Iterator, Reversible, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Reversible, Sequence
 from types import MappingProxyType
 from typing import Any, Protocol
 
@@ -16,6 +16,7 @@ type Mask = NDArray[np.bool_]
 
 
 Pheno = dict[str, Any]
+PhenoLike = Mapping[str, Any]
 PhenoProxy = MappingProxyType[str, Any]
 FrozenPheno = frozendict[str, Any]
 
