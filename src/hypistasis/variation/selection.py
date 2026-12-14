@@ -9,6 +9,8 @@ def p_select_genes(p: float, shape: int | tuple[int, ...], rng: ToRng = None) ->
 
 
 def select_k_genes(k: int, shape: int | tuple[int, ...], rng: ToRng = None) -> Mask:
+    if k >= (shape if isinstance(shape, int) else shape[-1]):
+        return np.ones(shape, dtype=bool)
     rng = np.random.default_rng(rng)
     indices = np.argpartition(-rng.random(shape), k - 1, axis=-1)[..., :k]
     mask = np.zeros(shape, dtype=bool)
