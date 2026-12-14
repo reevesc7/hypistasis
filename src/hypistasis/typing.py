@@ -1,3 +1,6 @@
+"""Public type aliases exported for `hypistasis` users."""
+
+
 from ._typing import (
     IterableNotStr,
     OrderedNotStr,

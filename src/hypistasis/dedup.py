@@ -1,3 +1,6 @@
+"""Deduplication and canonical hashing utils for phenotype and container structures."""
+
+
 from collections.abc import Hashable, Mapping, Set as AbstractSet
 from functools import singledispatch
 
@@ -8,6 +11,7 @@ ATOMIC_TYPES = frozenset({str, int, float, bool, bytes, complex, type(None)})
 
 
 def enter_container(obj, path: frozenset[int]) -> frozenset[int]:
+    """Record container identity along the active traversal path to detect cycles."""
     obj_id = id(obj)
     if obj_id in path:
         raise ValueError("Cannot freeze cyclic structure; "
@@ -17,6 +21,7 @@ def enter_container(obj, path: frozenset[int]) -> frozenset[int]:
 
 @singledispatch
 def freeze(obj, path: frozenset[int] = frozenset()) -> Hashable:
+    """Convert a value into a canonical hashable representation for deduplication."""
     if type(obj) in ATOMIC_TYPES:
         if obj != obj:
             return type(obj), "nan"

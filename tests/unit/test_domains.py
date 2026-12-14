@@ -5,7 +5,7 @@ from hypistasis.domains import BELOW_1, OMIT, Choice, Const, Integer, Real
 
 
 def test_omit_domain():
-    assert OMIT.get_value(0.1) is OMITTED
+    assert OMIT.decode(0.1) is OMITTED
     assert OMIT.encode(OMITTED) == 0.5
     with pytest.raises(ValueError):
         OMIT.encode(123)
@@ -13,7 +13,7 @@ def test_omit_domain():
 
 def test_const_domain():
     c = Const("adam")
-    assert c.get_value(0.9) == "adam"
+    assert c.decode(0.9) == "adam"
     assert c.encode("adam") == 0.5
     with pytest.raises(ValueError):
         c.encode("sgd")
@@ -27,14 +27,14 @@ class TestRealDomain:
     ])
     def test_roundtrip_and_bounds(self, factory):
         dom = factory()
-        assert dom.get_value(0.0) == pytest.approx(dom.lo)
-        assert dom.get_value(1.0) == pytest.approx(dom.hi)
+        assert dom.decode(0.0) == pytest.approx(dom.lo)
+        assert dom.decode(1.0) == pytest.approx(dom.hi)
         for probe in [0.1, 0.35, 0.72, 0.99]:
-            val = dom.get_value(probe)
+            val = dom.decode(probe)
             assert dom.lo <= val <= dom.hi
             encoded = dom.encode(val)
             assert 0.0 <= encoded < BELOW_1
-            redecoded = dom.get_value(encoded)
+            redecoded = dom.decode(encoded)
             assert redecoded == pytest.approx(val, rel=1e-6, abs=1e-6)
 
     def test_validation_and_degenerate_interval(self):
@@ -43,7 +43,7 @@ class TestRealDomain:
         with pytest.raises(ValueError, match="No probability mass"):
             Real.normal(100.0, 101.0, mu=0.0, sigma=1.0)
         degenerate = Real(3.0, 3.0)
-        assert degenerate.get_value(0.2) == 3.0
+        assert degenerate.decode(0.2) == 3.0
         assert degenerate.encode(3.0) == 0.5
         with pytest.raises(ValueError):
             degenerate.encode(3.1)
@@ -60,7 +60,7 @@ class TestInteger:
         for target in range(dom.lo, dom.hi + 1):
             gene = dom.encode(target)
             assert 0.0 <= gene < 1.0
-            assert dom.get_value(gene) == target
+            assert dom.decode(gene) == target
         with pytest.raises(ValueError):
             dom.encode(dom.lo - 1)
         with pytest.raises(ValueError):
@@ -77,20 +77,20 @@ class TestChoice:
         unordered = Choice(choices, ordinal=False)
         for c in choices:
             g = unordered.encode(c)
-            assert unordered.get_value(g) == c
+            assert unordered.decode(g) == c
 
     def test_ordinal(self):
         ordinal = Choice(["a", "b", "c"], ordinal=True)
-        assert ordinal.get_value(0.0) == "a"
-        assert ordinal.get_value(0.5) == "b"
-        assert ordinal.get_value(0.99) == "c"
+        assert ordinal.decode(0.0) == "a"
+        assert ordinal.decode(0.5) == "b"
+        assert ordinal.decode(0.99) == "c"
 
     def test_weighted(self):
         weighted = Choice(["x", "y"], weights=[1.0, 3.0])
         encoded_x = weighted.encode("x")
         encoded_y = weighted.encode("y")
-        assert weighted.get_value(encoded_x) == "x"
-        assert weighted.get_value(encoded_y) == "y"
+        assert weighted.decode(encoded_x) == "x"
+        assert weighted.decode(encoded_y) == "y"
 
     def test_raises(self):
         with pytest.raises(ValueError, match="at least 1 choice"):
