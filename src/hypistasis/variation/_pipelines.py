@@ -1,3 +1,6 @@
+"""Composable variation pipelines for batched mutation and crossover."""
+
+
 from enum import StrEnum
 from typing import Callable
 
@@ -11,6 +14,8 @@ from .selection import select_min_k_genes, p_select_genes
 
 
 class FlattenOp(StrEnum):
+    """Strategies for flattening symmetric crossover offspring groups."""
+
     NONE = "none"
     GROUP = "group"
     INTERLEAVE = "interleave"
@@ -25,6 +30,7 @@ def gaussian_mut_pipeline(
     normalizer: Callable[[GenoLike], Geno] = reflect_normalize,
     rng: ToRng = None,
 ) -> Geno:
+    """Select genes, apply Gaussian mutation, and normalize resulting genomes."""
     rng = np.random.default_rng(rng)
     geno = np.asarray(geno)
     mask = p_select_genes(p, geno.shape, rng)
@@ -43,6 +49,7 @@ def crossover_pipeline(
     flatten: FlattenOp | str = FlattenOp.NONE,
     rng: ToRng = None,
 ) -> Geno:
+    """Select crossover loci, recombine parents, and optionally flatten offspring."""
     rng = np.random.default_rng(rng)
     parent_1 = np.asarray(parent_1)
     parent_2 = np.asarray(parent_2)

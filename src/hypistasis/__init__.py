@@ -1,3 +1,6 @@
+"""Conditional search spaces for evolutionary optimization."""
+
+
 from importlib.metadata import PackageNotFoundError, version
 
 from . import domains, rules, typing

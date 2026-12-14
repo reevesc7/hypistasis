@@ -1,3 +1,6 @@
+"""Parameter search domains mapping gene values to and from phenotype values."""
+
+
 from abc import ABC, abstractmethod
 from bisect import bisect_right
 from dataclasses import KW_ONLY, dataclass, field
@@ -15,36 +18,53 @@ BELOW_1 = math.nextafter(1.0, 0.0)
 
 
 class Domain(ABC):
-    @abstractmethod
-    def get_value(self, gene: float) -> Any: ...
+    """Abstract base class for gene domains supporting decoding and encoding."""
 
     @abstractmethod
-    def encode(self, value: Any) -> float: ...
+    def decode(self, gene: float) -> Any:
+        """Decode a normalized `gene` value in ``[0.0, 1.0)`` into a domain value."""
+
+    @abstractmethod
+    def encode(self, value: Any) -> float:
+        """Encode a domain `value` into a normalized gene value."""
 
 
 @dataclass(frozen=True)
 class Omit(Domain):
-    def get_value(self, gene: float) -> OmittedT:
+    """Domain that always produces `OMITTED`.
+
+    Use `OMIT` singleton instead of instantiating this class directly.
+    """
+
+    def decode(self, gene: float) -> OmittedT:
+        """Return `OMITTED`."""
         _ = gene
         return OMITTED
 
     def encode(self, value: Any = None) -> float:
+        """Validate that `value` is `OMITTED` and return ``0.5``."""
         if value is not OMITTED:
             raise ValueError(f"{value} must be {OMITTED!r}")
         return 0.5
 
 
 OMIT: Final = Omit()
+"""Shared singleton `Omit` domain instance."""
 
 
 @dataclass(frozen=True)
 class Const(Domain):
+    """Domain that always resolves to a constant `value`."""
+
     value: Any
-    def get_value(self, gene: float) -> Any:
+
+    def decode(self, gene: float) -> Any:
+        """Return `value`."""
         _ = gene
         return self.value
 
     def encode(self, value: Any) -> float:
+        """Validate that `value` equals `value` and return ``0.5``."""
         if value != self.value:
             raise ValueError(f"{value} must match {self.value}")
         return 0.5
@@ -52,6 +72,8 @@ class Const(Domain):
 
 @dataclass(frozen=True)
 class Real(Domain):
+    """Continuous domain bounded by `lo` and `hi` under a `dist` distribution."""
+
     lo: float
     hi: float
     _: KW_ONLY
@@ -60,6 +82,7 @@ class Real(Domain):
     _u_hi: float = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        """Validate `lo` and `hi` bounds and cache CDF endpoints."""
         if self.hi < self.lo:
             raise ValueError("'hi' must be greater than or equal to 'lo'")
         u_lo, u_hi = self.dist.cdf(self.lo), self.dist.cdf(self.hi)
@@ -70,6 +93,7 @@ class Real(Domain):
 
     @classmethod
     def log_uniform(cls, lo: float, hi: float) -> Self:
+        """Construct a `Real` domain using a `LogUniform` distribution."""
         return cls(lo, hi, dist=LogUniform())
 
     @classmethod
@@ -81,9 +105,11 @@ class Real(Domain):
         mu: float = 0.0,
         sigma: float = 1.0,
     ) -> Self:
+        """Construct a `Real` domain using a `Normal` distribution."""
         return cls(lo, hi, dist=Normal(mu, sigma))
 
-    def get_value(self, gene: float) -> float:
+    def decode(self, gene: float) -> float:
+        """Decode a `gene` in ```[0.0, 1.0)``` to a float in ``[lo, hi]``."""
         t = gene / BELOW_1
         if t >= 1.0 or self.lo==self.hi:
             return self.hi
@@ -93,6 +119,7 @@ class Real(Domain):
         return min(max(self.dist.inv_cdf(u), self.lo), self.hi)
 
     def encode(self, value: float) -> float:
+        """Encode a float `value` in ``[lo, hi]`` to a normalized gene."""
         if not self.lo <= value <= self.hi:
             raise ValueError(f"{value} not in range ({self.lo}, {self.hi})")
         if self.lo == self.hi:
@@ -103,6 +130,8 @@ class Real(Domain):
 
 @dataclass(frozen=True)
 class Integer(Domain):
+    """Discrete integer domain bounded by `lo` and `hi` under a `dist` distribution."""
+
     lo: int
     hi: int
     _: KW_ONLY
@@ -110,6 +139,7 @@ class Integer(Domain):
     _real: Real = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        """Validate `lo` and `hi` bounds and build the backing `Real` domain."""
         if self.hi < self.lo:
             raise ValueError("'hi' must be greater than or equal to 'lo'")
         object.__setattr__(self, "_real", Real(
@@ -120,6 +150,7 @@ class Integer(Domain):
 
     @classmethod
     def log_uniform(cls, lo: int, hi: int) -> Self:
+        """Construct an `Integer` domain using a `LogUniform` distribution."""
         return cls(lo, hi, dist=LogUniform())
 
     @classmethod
@@ -131,13 +162,16 @@ class Integer(Domain):
         mu: float = 0.0,
         sigma: float = 1.0,
     ) -> Self:
+        """Construct an `Integer` domain using a `Normal` distribution."""
         return cls(lo, hi, dist=Normal(mu, sigma))
 
-    def get_value(self, gene: float) -> int:
-        value = self._real.get_value(gene)
+    def decode(self, gene: float) -> int:
+        """Decode a `gene` in ```[0.0, 1.0)``` to an integer in ``[lo, hi]``."""
+        value = self._real.decode(gene)
         return min(max(math.floor(value + 0.5), self.lo), self.hi)
 
     def encode(self, value: int) -> float:
+        """Encode an integer `value` in ``[lo, hi]`` to a normalized gene."""
         if not self.lo <= value <= self.hi:
             raise ValueError(f"{value} not in range ({self.lo}, {self.hi})")
         return (self._real.encode(value - 0.5) + self._real.encode(value + 0.5)) / 2
@@ -145,6 +179,8 @@ class Integer(Domain):
 
 @dataclass(frozen=True)
 class Choice(Domain):
+    """Categorical or ordinal domain over `choices` with optional weights."""
+
     k: ClassVar[int] = 2 ** 20
     choices: OrderedNotStr[Any]
     _: KW_ONLY
@@ -152,6 +188,7 @@ class Choice(Domain):
     weights: OrderedNotStr[float] | None = None
 
     def __post_init__(self) -> None:
+        """Normalize `choices` and validate optional `weights`."""
         choices = tuple(choice for choice in self.choices)
         if len(choices) == 0:
             raise ValueError("Must provide at least 1 choice")
@@ -174,7 +211,8 @@ class Choice(Domain):
             for weight in self.weights
         ))
 
-    def get_value(self, gene: float) -> Any:
+    def decode(self, gene: float) -> Any:
+        """Decode a `gene` value in ``[0.0, 1.0)`` into one of `choices`."""
         choices = tuple(self.choices)
         if self.ordinal:
             t = gene
@@ -186,6 +224,7 @@ class Choice(Domain):
         return choices[min(index, len(choices) - 1)]
 
     def encode(self, value: Any) -> float:
+        """Encode a `value` from `choices` into a normalized gene."""
         index = next((
             index
             for index, choice in enumerate(self.choices)
@@ -201,10 +240,3 @@ class Choice(Domain):
         if self.ordinal:
             return t
         return (t + self.k // 2) / self.k
-
-
-def _log_scale(lo: float, hi: float, t: float) -> float:
-    return lo * (hi / lo) ** t
-
-def _inv_log_scale(lo: float, hi: float, value: float) -> float:
-    return math.log(value / lo) / math.log(hi / lo)
