@@ -9,7 +9,6 @@ from ._typing import (
     IterableNotStr,
     OrderedNotStr,
     PhenoProxy,
-    SupportsEqNe,
     SupportsRichComparison,
 )
 from .domains import Const, Domain, OMIT
@@ -138,7 +137,7 @@ class InRange(PassFail):
 @dataclass(frozen=True)
 class Equals(PassFail):
     parent: str
-    value: SupportsEqNe
+    value: Any
 
     def get_parents(self) -> tuple[str, ...]:
         return self.parent,
