@@ -1,13 +1,14 @@
 from abc import ABC, abstractmethod
 from bisect import bisect_right
-from dataclasses import dataclass, KW_ONLY
+from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
 from itertools import accumulate
 import math
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar, Final, Self
 
 from ._sentinels import OMITTED, OmittedT
-from ._typing import OrderedNotStr
+from ._typing import Distribution, OrderedNotStr
+from .distributions import Uniform, LogUniform, Normal
 
 
 BELOW_1 = math.nextafter(1.0, 0.0)
@@ -54,32 +55,50 @@ class Real(Domain):
     lo: float
     hi: float
     _: KW_ONLY
-    log: bool = False
+    dist: Distribution = Uniform()
+    _u_lo: float = field(init=False, repr=False, compare=False)
+    _u_hi: float = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.hi < self.lo:
             raise ValueError("'hi' must be greater than or equal to 'lo'")
-        if self.log and self.lo <= 0.0:
-            raise ValueError("If 'log == True', 'lo' must be greater than 0.0")
+        u_lo, u_hi = self.dist.cdf(self.lo), self.dist.cdf(self.hi)
+        if self.lo < self.hi and not u_lo < u_hi:
+            raise ValueError("No probability mass between 'lo' and 'hi'")
+        object.__setattr__(self, "_u_lo", u_lo)
+        object.__setattr__(self, "_u_hi", u_hi)
+
+    @classmethod
+    def log_uniform(cls, lo: float, hi: float) -> Self:
+        return cls(lo, hi, dist=LogUniform())
+
+    @classmethod
+    def normal(
+        cls,
+        lo: float,
+        hi: float,
+        *,
+        mu: float = 0.0,
+        sigma: float = 1.0,
+    ) -> Self:
+        return cls(lo, hi, dist=Normal(mu, sigma))
 
     def get_value(self, gene: float) -> float:
         t = gene / BELOW_1
-        if t >= 1.0:
+        if t >= 1.0 or self.lo==self.hi:
             return self.hi
-        if not self.log:
-            return self.lo + (self.hi - self.lo) * t
-        return _log_scale(self.lo, self.hi, t)
+        if t <= 0.0:
+            return self.lo
+        u = self._u_lo + (self._u_hi - self._u_lo) * t
+        return min(max(self.dist.inv_cdf(u), self.lo), self.hi)
 
     def encode(self, value: float) -> float:
         if not self.lo <= value <= self.hi:
             raise ValueError(f"{value} not in range ({self.lo}, {self.hi})")
         if self.lo == self.hi:
             return 0.5
-        if self.log:
-            t = _inv_log_scale(self.lo, self.hi, value)
-        else:
-            t = (value - self.lo) / (self.hi - self.lo)
-        return min(t, 1.0) * BELOW_1
+        t = (self.dist.cdf(value) - self._u_lo) / (self._u_hi - self._u_lo)
+        return min(max(t, 0.0), 1.0) * BELOW_1
 
 
 @dataclass(frozen=True)
@@ -87,28 +106,41 @@ class Integer(Domain):
     lo: int
     hi: int
     _: KW_ONLY
-    log: bool = False
+    dist: Distribution = Uniform()
+    _real: Real = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.hi < self.lo:
             raise ValueError("'hi' must be greater than or equal to 'lo'")
-        if self.log and self.lo <= 0:
-            raise ValueError("If 'log == True', 'lo' must be greater than 0")
+        object.__setattr__(self, "_real", Real(
+            self.lo - 0.5,
+            self.hi + 0.5,
+            dist=self.dist,
+        ))
+
+    @classmethod
+    def log_uniform(cls, lo: int, hi: int) -> Self:
+        return cls(lo, hi, dist=LogUniform())
+
+    @classmethod
+    def normal(
+        cls,
+        lo: int,
+        hi: int,
+        *,
+        mu: float = 0.0,
+        sigma: float = 1.0,
+    ) -> Self:
+        return cls(lo, hi, dist=Normal(mu, sigma))
 
     def get_value(self, gene: float) -> int:
-        if not self.log:
-            return min(int((self.hi - self.lo + 1) * gene) + self.lo, self.hi)
-        x = _log_scale(self.lo - 0.5, self.hi + 0.5, gene)
-        return min(max(round(x), self.lo), self.hi)
+        value = self._real.get_value(gene)
+        return min(max(math.floor(value + 0.5), self.lo), self.hi)
 
     def encode(self, value: int) -> float:
         if not self.lo <= value <= self.hi:
             raise ValueError(f"{value} not in range ({self.lo}, {self.hi})")
-        if self.log:
-            t = _inv_log_scale(self.lo - 0.5, self.hi + 0.5, value)
-        else:
-            t = (value - self.lo + 0.5) / (self.hi - self.lo + 1)
-        return min(t, 1.0) * BELOW_1
+        return (self._real.encode(value - 0.5) + self._real.encode(value + 0.5)) / 2
 
 
 @dataclass(frozen=True)
