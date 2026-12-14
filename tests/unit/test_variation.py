@@ -129,39 +129,45 @@ def test_gaussian_mut_pipeline_keeps_valid_range():
     assert not np.all((unnormalized >= 0.0) & (unnormalized < 1.0))
 
 
-def test_crossover_pipeline_symmetric_flattening():
-    # Two populations of 3 individuals with 4 genes each
-    pop_1 = np.zeros((3, 4))
-    pop_2 = np.ones((3, 4))
-    single = crossover_pipeline(pop_1, pop_2, p=0.5, min_k=1, symmetric=False, rng=5)
-    assert single.shape == (3, 4)
-    sym_none = crossover_pipeline(
-        pop_1,
-        pop_2,
-        p=0.5,
-        min_k=1,
-        symmetric=True,
-        flatten=FlattenOp.NONE,
-        rng=5
-    )
-    assert sym_none.shape == (3, 2, 4)
-    sym_group = crossover_pipeline(
-        pop_1,
-        pop_2,
-        p=0.5,
-        min_k=1,
-        symmetric=True,
-        flatten=FlattenOp.GROUP,
-        rng=5
-    )
-    assert sym_group.shape == (6, 4)
-    sym_interleave = crossover_pipeline(
-        pop_1,
-        pop_2,
-        p=0.5,
-        min_k=1,
-        symmetric=True,
-        flatten=FlattenOp.INTERLEAVE,
-        rng=5
-    )
-    assert sym_interleave.shape == (6, 4)
+class TestCrossoverPipeline:
+    def test_symmetric_flattening(self):
+        # Two populations of 3 individuals with 4 genes each
+        pop_1 = np.zeros((3, 4))
+        pop_2 = np.ones((3, 4))
+        single = crossover_pipeline(pop_1, pop_2, p=0.5, min_k=1, symmetric=False, rng=5)
+        assert single.shape == (3, 4)
+        sym_none = crossover_pipeline(
+            pop_1,
+            pop_2,
+            p=0.5,
+            min_k=1,
+            symmetric=True,
+            flatten=FlattenOp.NONE,
+            rng=5
+        )
+        assert sym_none.shape == (3, 2, 4)
+        sym_group = crossover_pipeline(
+            pop_1,
+            pop_2,
+            p=0.5,
+            min_k=1,
+            symmetric=True,
+            flatten=FlattenOp.GROUP,
+            rng=5
+        )
+        assert sym_group.shape == (6, 4)
+        sym_interleave = crossover_pipeline(
+            pop_1,
+            pop_2,
+            p=0.5,
+            min_k=1,
+            symmetric=True,
+            flatten=FlattenOp.INTERLEAVE,
+            rng=5
+        )
+        assert sym_interleave.shape == (6, 4)
+
+    def test_accepts_str(self):
+        pop_1 = np.zeros((3, 4))
+        pop_2 = np.ones((3, 4))
+        crossover_pipeline(pop_1, pop_2, flatten="group")

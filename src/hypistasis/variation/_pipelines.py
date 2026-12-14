@@ -40,7 +40,7 @@ def crossover_pipeline(
     p: float = 0.5,
     min_k: int = 0,
     symmetric: bool = False,
-    flatten: FlattenOp = FlattenOp.NONE,
+    flatten: FlattenOp | str = FlattenOp.NONE,
     rng: ToRng = None,
 ) -> Geno:
     rng = np.random.default_rng(rng)
@@ -50,7 +50,7 @@ def crossover_pipeline(
     if min_k > 0:
         mask = select_min_k_genes(mask, min_k, rng)
     offspring = crossover(parent_1, parent_2, mask, symmetric=symmetric)
-    if flatten is not FlattenOp.NONE:
+    if flatten != FlattenOp.NONE:
         offspring = flatten_groups(
             offspring,
             interleave=flatten is FlattenOp.INTERLEAVE,
