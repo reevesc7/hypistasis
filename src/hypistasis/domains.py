@@ -194,9 +194,13 @@ class Choice(Domain):
         if index is None:
             raise ValueError(f"{value} not in choices {self.choices}")
         if self.weights is None:
-            return (index + 0.5) / len(tuple(self.choices))
-        lo = 0.0 if index == 0 else self._cumulative_weights[index - 1]
-        return (lo + self._cumulative_weights[index]) / 2.0
+            t = (index + 0.5) / len(tuple(self.choices))
+        else:
+            lo = 0.0 if index == 0 else self._cumulative_weights[index - 1]
+            t = (lo + self._cumulative_weights[index]) / 2.0
+        if self.ordinal:
+            return t
+        return (t + self.k // 2) / self.k
 
 
 def _log_scale(lo: float, hi: float, t: float) -> float:
