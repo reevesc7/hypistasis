@@ -21,8 +21,7 @@
 
 import numpy as np
 
-from hypistasis._typing import Geno, GenoLike, Mask
-from hypistasis.geno import as_valid_genos
+from hypistasis._typing import Geno, GenoLike, Mask, as_valid_genos
 
 
 def crossover(

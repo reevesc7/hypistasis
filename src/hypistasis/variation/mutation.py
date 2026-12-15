@@ -19,8 +19,7 @@
 """Mutation operators for perturbing genome arrays."""
 
 
-from hypistasis._typing import Geno, GenoLike, Mask, ToRng, as_rng
-from hypistasis.geno import as_valid_genos
+from hypistasis._typing import Geno, GenoLike, Mask, ToRng, as_rng, as_valid_genos
 
 
 def gaussian_mut(
