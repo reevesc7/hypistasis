@@ -22,6 +22,7 @@
 import numpy as np
 
 from hypistasis._typing import Geno, GenoLike, Mask
+from hypistasis.geno import as_valid_genos
 
 
 def crossover(
@@ -35,8 +36,8 @@ def crossover(
     Setting `symmetric` to ``True`` optionally returns both children,
     i.e., both results of the cross.
     """
-    parent_1 = np.asarray(parent_1)
-    parent_2 = np.asarray(parent_2)
+    parent_1 = as_valid_genos(parent_1)
+    parent_2 = as_valid_genos(parent_2)
     child_1 = np.where(mask, parent_2, parent_1)
     if not symmetric:
         return child_1

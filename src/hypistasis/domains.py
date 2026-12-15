@@ -25,10 +25,10 @@ from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
 from itertools import accumulate
 import math
-from typing import Any, ClassVar, Final, Self
+from typing import Any, ClassVar, Final, Literal, Self
 
-from ._sentinels import OMITTED, OmittedT
-from ._typing import Distribution, OrderedNotStr
+from ._sentinels import OMITTED, UNSET
+from ._typing import Distribution, OrderedNotStr, ToRng, as_rng
 from .distributions import Uniform, LogUniform, Normal
 
 
@@ -43,7 +43,7 @@ class Domain(ABC):
         """Decode a normalized `gene` value in ``[0.0, 1.0)`` into a domain value."""
 
     @abstractmethod
-    def encode(self, value: Any) -> float:
+    def encode(self, value: Any, rng: ToRng | Literal[UNSET] = UNSET) -> float:
         """Encode a domain `value` into a normalized gene value."""
 
 
@@ -54,16 +54,18 @@ class Omit(Domain):
     Use `OMIT` singleton instead of instantiating this class directly.
     """
 
-    def decode(self, gene: float) -> OmittedT:
+    def decode(self, gene: float) -> Literal[OMITTED]:
         """Return `OMITTED`."""
         _ = gene
         return OMITTED
 
-    def encode(self, value: Any = None) -> float:
+    def encode(self, value: Any = None, rng: ToRng | Literal[UNSET] = UNSET) -> float:
         """Validate that `value` is `OMITTED` and return ``0.5``."""
         if value is not OMITTED:
             raise ValueError(f"{value} must be {OMITTED!r}")
-        return 0.5
+        if rng is UNSET:
+            return 0.5
+        return as_rng(rng).random()
 
 
 OMIT: Final = Omit()
@@ -81,11 +83,13 @@ class Const(Domain):
         _ = gene
         return self.value
 
-    def encode(self, value: Any) -> float:
+    def encode(self, value: Any, rng: ToRng | Literal[UNSET] = UNSET) -> float:
         """Validate that `value` equals `value` and return ``0.5``."""
         if value != self.value:
             raise ValueError(f"{value} must match {self.value}")
-        return 0.5
+        if rng is UNSET:
+            return 0.5
+        return as_rng(rng).random()
 
 
 @dataclass(frozen=True)
@@ -136,12 +140,12 @@ class Real(Domain):
         u = self._u_lo + (self._u_hi - self._u_lo) * t
         return min(max(self.dist.inv_cdf(u), self.lo), self.hi)
 
-    def encode(self, value: float) -> float:
+    def encode(self, value: float, rng: ToRng | Literal[UNSET] = UNSET) -> float:
         """Encode a float `value` in ``[lo, hi]`` to a normalized gene."""
         if not self.lo <= value <= self.hi:
             raise ValueError(f"{value} not in range ({self.lo}, {self.hi})")
         if self.lo == self.hi:
-            return 0.5
+            return 0.5 if rng is UNSET else as_rng(rng).random()
         t = (self.dist.cdf(value) - self._u_lo) / (self._u_hi - self._u_lo)
         return min(max(t, 0.0), 1.0) * BELOW_1
 
@@ -188,11 +192,13 @@ class Integer(Domain):
         value = self._real.decode(gene)
         return min(max(math.floor(value + 0.5), self.lo), self.hi)
 
-    def encode(self, value: int) -> float:
+    def encode(self, value: int, rng: ToRng | Literal[UNSET] = UNSET) -> float:
         """Encode an integer `value` in ``[lo, hi]`` to a normalized gene."""
         if not self.lo <= value <= self.hi:
             raise ValueError(f"{value} not in range ({self.lo}, {self.hi})")
-        return (self._real.encode(value - 0.5) + self._real.encode(value + 0.5)) / 2
+        alpha = 0.5 if rng is UNSET else as_rng(rng).random()
+        t_lo = self._real.encode(value - 0.5)
+        return t_lo + alpha * (self._real.encode(value + 0.5) - t_lo)
 
 
 @dataclass(frozen=True)
@@ -241,7 +247,7 @@ class Choice(Domain):
         index = bisect_right(self._cumulative_weights, t)
         return choices[min(index, len(choices) - 1)]
 
-    def encode(self, value: Any) -> float:
+    def encode(self, value: Any, rng: ToRng | Literal[UNSET] = UNSET) -> float:
         """Encode a `value` from `choices` into a normalized gene."""
         index = next((
             index
@@ -250,11 +256,12 @@ class Choice(Domain):
         ), None)
         if index is None:
             raise ValueError(f"{value} not in choices {self.choices}")
+        alpha = 0.5 if rng is UNSET else as_rng(rng).random()
         if self.weights is None:
-            t = (index + 0.5) / len(tuple(self.choices))
+            t = (index + alpha) / len(tuple(self.choices))
         else:
-            lo = 0.0 if index == 0 else self._cumulative_weights[index - 1]
-            t = (lo + self._cumulative_weights[index]) / 2.0
+            t_lo = 0.0 if index == 0 else self._cumulative_weights[index - 1]
+            t = t_lo + alpha * (self._cumulative_weights[index] - t_lo)
         if self.ordinal:
             return t
         return (t + self.k // 2) / self.k

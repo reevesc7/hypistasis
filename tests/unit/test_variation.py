@@ -64,7 +64,7 @@ def test_reflect_normalize_bounds_and_reflection():
 
 def test_flatten_groups_no_interleave():
     # Shape (batch=2, pairs=3, children=2, genes=4)
-    groups = np.arange(2 * 3 * 2 * 4, dtype=float).reshape(2, 3, 2, 4)
+    groups = np.arange(2 * 3 * 2 * 4, dtype=float).reshape(2, 3, 2, 4) / 100.0
     flat_grouped = normalization.flatten_groups(groups, interleave=False)
     assert flat_grouped.shape == (2, 6, 4)
     # Child 0 from each pair comes first, then child 1 from each pair
@@ -76,7 +76,7 @@ def test_flatten_groups_no_interleave():
 
 def test_flatten_groups_interleave():
     # Shape (batch=2, pairs=3, children=2, genes=4)
-    groups = np.arange(2 * 3 * 2 * 4, dtype=float).reshape(2, 3, 2, 4)
+    groups = np.arange(2 * 3 * 2 * 4, dtype=float).reshape(2, 3, 2, 4) / 100.0
     flat_interleaved = normalization.flatten_groups(groups, interleave=True)
     assert flat_interleaved.shape == (2, 6, 4)
     # Pair 0's two children come first, then pair 1's, etc.
@@ -87,7 +87,7 @@ def test_flatten_groups_interleave():
 
 
 def test_flatten_groups_2d_input_unchanged():
-    two_d = np.ones((3, 4))
+    two_d = np.ones((3, 4)) - 1e-16
     assert np.array_equal(normalization.flatten_groups(two_d), two_d)
 
 
@@ -133,8 +133,15 @@ class TestCrossoverPipeline:
     def test_symmetric_flattening(self):
         # Two populations of 3 individuals with 4 genes each
         pop_1 = np.zeros((3, 4))
-        pop_2 = np.ones((3, 4))
-        single = crossover_pipeline(pop_1, pop_2, p=0.5, min_k=1, symmetric=False, rng=5)
+        pop_2 = np.ones((3, 4)) - 1e-16
+        single = crossover_pipeline(
+            pop_1,
+            pop_2,
+            p=0.5,
+            min_k=1,
+            symmetric=False,
+            rng=5,
+        )
         assert single.shape == (3, 4)
         sym_none = crossover_pipeline(
             pop_1,
@@ -169,5 +176,5 @@ class TestCrossoverPipeline:
 
     def test_accepts_str(self):
         pop_1 = np.zeros((3, 4))
-        pop_2 = np.ones((3, 4))
+        pop_2 = np.ones((3, 4)) - 1e-16
         crossover_pipeline(pop_1, pop_2, flatten="group")

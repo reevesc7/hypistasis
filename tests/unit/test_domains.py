@@ -1,20 +1,23 @@
 import pytest
 
 from hypistasis import OMITTED
+from hypistasis._sentinels import UNSET
 from hypistasis.domains import BELOW_1, OMIT, Choice, Const, Integer, Real
 
 
-def test_omit_domain():
+@pytest.mark.parametrize("rng", [UNSET, None, 5077])
+def test_omit_domain(rng):
     assert OMIT.decode(0.1) is OMITTED
-    assert OMIT.encode(OMITTED) == 0.5
+    assert rng is not UNSET or OMIT.encode(OMITTED) == 0.5
     with pytest.raises(ValueError):
         OMIT.encode(123)
 
 
-def test_const_domain():
+@pytest.mark.parametrize("rng", [UNSET, None, 5077])
+def test_const_domain(rng):
     c = Const("adam")
     assert c.decode(0.9) == "adam"
-    assert c.encode("adam") == 0.5
+    assert rng is not UNSET or c.encode("adam") == 0.5
     with pytest.raises(ValueError):
         c.encode("sgd")
 
@@ -25,14 +28,15 @@ class TestRealDomain:
         lambda: Real.log_uniform(1e-3, 1e2),
         lambda: Real.normal(-5.0, 5.0, mu=0.0, sigma=2.0),
     ])
-    def test_roundtrip_and_bounds(self, factory):
-        dom = factory()
+    @pytest.mark.parametrize("rng", [UNSET, None, 5077])
+    def test_roundtrip_and_bounds(self, factory, rng):
+        dom: Real = factory()
         assert dom.decode(0.0) == pytest.approx(dom.lo)
         assert dom.decode(1.0) == pytest.approx(dom.hi)
         for probe in [0.1, 0.35, 0.72, 0.99]:
             val = dom.decode(probe)
             assert dom.lo <= val <= dom.hi
-            encoded = dom.encode(val)
+            encoded = dom.encode(val, rng)
             assert 0.0 <= encoded < BELOW_1
             redecoded = dom.decode(encoded)
             assert redecoded == pytest.approx(val, rel=1e-6, abs=1e-6)
@@ -55,10 +59,11 @@ class TestInteger:
         lambda: Integer.log_uniform(1, 100),
         lambda: Integer.normal(-3, 3, mu=0.0, sigma=1.5),
     ])
-    def test_roundtrip(self, factory):
-        dom = factory()
+    @pytest.mark.parametrize("rng", [UNSET, None, 5077])
+    def test_roundtrip(self, factory, rng):
+        dom: Integer = factory()
         for target in range(dom.lo, dom.hi + 1):
-            gene = dom.encode(target)
+            gene = dom.encode(target, rng)
             assert 0.0 <= gene < 1.0
             assert dom.decode(gene) == target
         with pytest.raises(ValueError):
@@ -72,11 +77,12 @@ class TestInteger:
 
 
 class TestChoice:
-    def test_unordered(self):
+    @pytest.mark.parametrize("rng", [UNSET, None, 5077])
+    def test_unordered(self, rng):
         choices = ["a", "b", "c"]
         unordered = Choice(choices, ordinal=False)
         for c in choices:
-            g = unordered.encode(c)
+            g = unordered.encode(c, rng)
             assert unordered.decode(g) == c
 
     def test_ordinal(self):
@@ -85,10 +91,11 @@ class TestChoice:
         assert ordinal.decode(0.5) == "b"
         assert ordinal.decode(0.99) == "c"
 
-    def test_weighted(self):
+    @pytest.mark.parametrize("rng", [UNSET, None, 5077])
+    def test_weighted(self, rng):
         weighted = Choice(["x", "y"], weights=[1.0, 3.0])
-        encoded_x = weighted.encode("x")
-        encoded_y = weighted.encode("y")
+        encoded_x = weighted.encode("x", rng)
+        encoded_y = weighted.encode("y", rng)
         assert weighted.decode(encoded_x) == "x"
         assert weighted.decode(encoded_y) == "y"
 

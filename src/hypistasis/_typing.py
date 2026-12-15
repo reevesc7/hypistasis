@@ -54,6 +54,11 @@ type ToRng = (int
     | None)
 
 
+def as_rng(rng: ToRng) -> np.random.Generator:
+    """Normalize `rng` as a `numpy.random.Generator`, if possible."""
+    return np.random.default_rng(rng)
+
+
 class SupportsRichComparison(Protocol):
     """Protocol for objects supporting all six rich compariton operators."""
 

@@ -21,7 +21,7 @@
 
 import numpy as np
 
-from ._typing import Geno, GenoLike, ToRng
+from ._typing import Geno, GenoLike, ToRng, as_rng
 
 
 def _as_tuple(value: int | tuple[int, ...]) -> tuple[int, ...]:
@@ -39,7 +39,7 @@ def random_geno(
     rng: ToRng = None,
 ) -> Geno:
     """Sample uniform ``[0.0, 1.0)`` `float64` genomes, shape `(*batch_shape, size)`."""
-    rng = np.random.default_rng(rng)
+    rng = as_rng(rng)
     return rng.random((*_as_tuple(batch_shape), size))
 
 
