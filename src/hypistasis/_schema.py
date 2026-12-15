@@ -29,7 +29,16 @@ from typing import Any, Literal, Self
 import warnings
 
 from ._sentinels import OMITTED, UNSET
-from ._typing import Geno, GenoLike, Pheno, PhenoLike, PhenoProxy, FrozenPheno, ToRng
+from ._typing import (
+    Geno,
+    GenoLike,
+    Pheno,
+    PhenoLike,
+    PhenoProxy,
+    FrozenPheno,
+    ToRng,
+    as_rng,
+)
 from .domains import Const, Domain, Omit
 from .geno import as_valid_geno, random_geno, zero_geno
 from .rules import Always, Rule

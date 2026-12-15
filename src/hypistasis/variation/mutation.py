@@ -19,9 +19,8 @@
 """Mutation operators for perturbing genome arrays."""
 
 
-import numpy as np
-
-from hypistasis._typing import Geno, GenoLike, Mask, ToRng
+from hypistasis._typing import Geno, GenoLike, Mask, ToRng, as_rng
+from hypistasis.geno import as_valid_genos
 
 
 def gaussian_mut(
@@ -31,7 +30,7 @@ def gaussian_mut(
     rng: ToRng = None,
 ) -> Geno:
     """Add zero-mean Gaussian noise of scale `sigma` to masked positions of `geno`."""
-    geno = np.asarray(geno)
-    rng = np.random.default_rng(rng)
+    geno = as_valid_genos(geno)
+    rng = as_rng(rng)
     step = rng.normal(0.0, sigma, geno.shape)
     return geno + mask * step

@@ -22,6 +22,7 @@
 import numpy as np
 
 from hypistasis._typing import Geno, GenoLike
+from hypistasis.geno import as_valid_genos
 
 
 def reflect_normalize(geno: GenoLike) -> Geno:
@@ -39,7 +40,7 @@ def flatten_groups(groups: GenoLike, interleave: bool = False) -> Geno:
     in the result. Otherwise, all group members are ordered by their index within
     each group.
     """
-    groups = np.asarray(groups)
+    groups = as_valid_genos(groups)
     if groups.ndim < 3:
         return groups
     if not interleave:

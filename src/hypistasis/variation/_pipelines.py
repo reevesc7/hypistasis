@@ -22,9 +22,8 @@
 from enum import StrEnum
 from typing import Callable
 
-import numpy as np
-
-from hypistasis._typing import Geno, GenoLike, ToRng
+from hypistasis._typing import Geno, GenoLike, ToRng, as_rng
+from hypistasis.geno import as_valid_genos
 from .crossover import crossover
 from .mutation import gaussian_mut
 from .normalization import flatten_groups, reflect_normalize
@@ -49,8 +48,8 @@ def gaussian_mut_pipeline(
     rng: ToRng = None,
 ) -> Geno:
     """Select genes, apply Gaussian mutation, and normalize resulting genomes."""
-    rng = np.random.default_rng(rng)
-    geno = np.asarray(geno)
+    rng = as_rng(rng)
+    geno = as_valid_genos(geno)
     mask = p_select_genes(p, geno.shape, rng)
     if min_k > 0:
         mask = select_min_k_genes(mask, min_k, rng)
@@ -68,9 +67,9 @@ def crossover_pipeline(
     rng: ToRng = None,
 ) -> Geno:
     """Select crossover loci, recombine parents, and optionally flatten offspring."""
-    rng = np.random.default_rng(rng)
-    parent_1 = np.asarray(parent_1)
-    parent_2 = np.asarray(parent_2)
+    rng = as_rng(rng)
+    parent_1 = as_valid_genos(parent_1)
+    parent_2 = as_valid_genos(parent_2)
     mask = p_select_genes(p, parent_1.shape, rng)
     if min_k > 0:
         mask = select_min_k_genes(mask, min_k, rng)
