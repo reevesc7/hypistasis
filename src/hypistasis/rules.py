@@ -20,18 +20,13 @@
 
 
 from abc import ABC, abstractmethod
-from collections.abc import Hashable, Mapping
+from collections.abc import Iterable, Hashable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, replace
 from typing import Any, Callable, Self
 import warnings
 
 from ._sentinels import OMITTED
-from ._typing import (
-    IterableNotStr,
-    OrderedNotStr,
-    PhenoProxy,
-    SupportsRichComparison,
-)
+from ._typing import PhenoProxy, SupportsRichComparison, validate_not_str
 from .domains import Const, Domain, OMIT
 
 
@@ -78,11 +73,13 @@ class Func(Rule):
 
     func: Callable[..., Domain]
     _: KW_ONLY
-    parents: OrderedNotStr[str] = ()
-    kw_parents: IterableNotStr[str] | Mapping[str, str] = frozendict()
+    parents: Sequence[str] = ()
+    kw_parents: Iterable[str] | Mapping[str, str] = frozendict()
 
     def __post_init__(self) -> None:
         """Normalize `parents` to a tuple and `kw_parents` to a `frozendict`."""
+        validate_not_str(self.parents, "parents")
+        validate_not_str(self.kw_parents, "kw_parents")
         object.__setattr__(self, "parents", tuple(self.parents))
         if isinstance(self.kw_parents, Mapping):
             object.__setattr__(self, "kw_parents", frozendict(self.kw_parents))
@@ -110,11 +107,12 @@ class Func(Rule):
 class FirstOr(Rule):
     """Rule returning a `Const` domain for the first present parent, or `domain`."""
 
-    parents: OrderedNotStr[str]
+    parents: Sequence[str]
     domain: Domain
 
     def __post_init__(self) -> None:
         """Normalize `parents` to a tuple."""
+        validate_not_str(self.parents, "parents")
         object.__setattr__(self, "parents", tuple(self.parents))
 
     def get_parents(self) -> tuple[str, ...]:
@@ -151,10 +149,11 @@ class In(PassFail):
     """Rule passing when a parent value belongs to `values`."""
 
     parent: str
-    values: IterableNotStr[Hashable]
+    values: Iterable[Hashable]
 
     def __post_init__(self) -> None:
         """Normalize `values` to a `frozenset`."""
+        validate_not_str(self.values, "values")
         object.__setattr__(self, "values", frozenset(self.values))
 
     def get_parents(self) -> tuple[str, ...]:
@@ -210,10 +209,11 @@ class Equals(PassFail):
 class AllSet(PassFail):
     """Rule passing when every parent in `parents` is present and not `OMITTED`."""
 
-    parents: IterableNotStr[str]
+    parents: Iterable[str]
 
     def __post_init__(self) -> None:
         """Normalize `parents` to a tuple."""
+        validate_not_str(self.parents, "parents")
         object.__setattr__(self, "parents", tuple(self.parents))
 
     def get_parents(self) -> tuple[str, ...]:
@@ -229,10 +229,11 @@ class AllSet(PassFail):
 class AnySet(PassFail):
     """Rule passing when at least one parent in `parents` is not `OMITTED`."""
 
-    parents: IterableNotStr[str]
+    parents: Iterable[str]
 
     def __post_init__(self) -> None:
         """Normalize `parents` to a tuple."""
+        validate_not_str(self.parents, "parents")
         object.__setattr__(self, "parents", tuple(self.parents))
 
     def get_parents(self) -> tuple[str, ...]:

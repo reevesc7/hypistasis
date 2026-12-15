@@ -19,16 +19,12 @@
 """Internal type aliases and protocols for genomes, phenotypes, and distributions."""
 
 
-from collections.abc import Iterable, Iterator, Mapping, Reversible, Sequence
+from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-
-
-type IterableNotStr[_T] = Iterable[_T] & ~(str | bytes)
-type OrderedNotStr[_T] = (Iterator[_T] | Reversible[_T]) & ~(str | bytes)
 
 
 type Geno = NDArray[np.float64]
@@ -76,3 +72,12 @@ class Distribution(Protocol):
     def cdf(self, x: float) -> float: ...
 
     def inv_cdf(self, u: float) -> float: ...
+
+
+def validate_not_str(value: Any, name: str | None = None) -> None:
+    """Raise if `value` is type `str` or `bytes`."""
+    if not isinstance(value, (str, bytes)):
+        return
+    if name is None:
+        raise TypeError("Cannot accept type 'str' or 'bytes'")
+    raise TypeError(f"{name!r} cannot be type 'str' or 'bytes'")
