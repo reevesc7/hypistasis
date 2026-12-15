@@ -10,9 +10,13 @@ Conditional search spaces for evolutionary optimization
 ## Overview
 
 hypistasis provides conditional search spaces for evolutionary optimization.
-It pairs phenotype-driven rules and typed domains with round-trip genome encoding
-and vectorized variation operators—supporting dynamic dependencies,
-hidden/omitted genes, and batched array operations out of the box.
+It pairs phenotype-driven rules and typed domains
+with round-trip genome encoding and vectorized variation operators.
+It supports
+dynamic dependencies,
+hidden/omitted genes,
+and batched array operations
+out of the box.
 
 Define conditional search spaces with composable rules, freeze them for safe evaluation,
 and evolve batch populations smoothly.
