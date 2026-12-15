@@ -22,8 +22,7 @@
 from enum import StrEnum
 from typing import Callable
 
-from hypistasis._typing import Geno, GenoLike, ToRng, as_rng
-from hypistasis.geno import as_valid_genos
+from hypistasis._typing import Geno, GenoLike, ToRng, as_rng, as_valid_genos
 from .crossover import crossover
 from .mutation import gaussian_mut
 from .normalization import flatten_groups, reflect_normalize

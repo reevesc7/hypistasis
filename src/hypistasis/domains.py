@@ -21,6 +21,7 @@
 
 from abc import ABC, abstractmethod
 from bisect import bisect_right
+from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cached_property
 from itertools import accumulate
@@ -28,7 +29,7 @@ import math
 from typing import Any, ClassVar, Final, Literal, Self
 
 from ._sentinels import OMITTED, UNSET
-from ._typing import Distribution, OrderedNotStr, ToRng, as_rng
+from ._typing import Distribution, ToRng, as_rng, validate_not_str
 from .distributions import Uniform, LogUniform, Normal
 
 
@@ -206,13 +207,14 @@ class Choice(Domain):
     """Categorical or ordinal domain over `choices` with optional weights."""
 
     k: ClassVar[int] = 2 ** 20
-    choices: OrderedNotStr[Any]
+    choices: Sequence[Any]
     _: KW_ONLY
     ordinal: bool = False
-    weights: OrderedNotStr[float] | None = None
+    weights: Sequence[float] | None = None
 
     def __post_init__(self) -> None:
         """Normalize `choices` and validate optional `weights`."""
+        validate_not_str(self.choices, "choices")
         choices = tuple(choice for choice in self.choices)
         if len(choices) == 0:
             raise ValueError("Must provide at least 1 choice")

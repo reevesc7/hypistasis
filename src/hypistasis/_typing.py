@@ -16,19 +16,15 @@
 # If not, see <https://www.gnu.org/licenses/>.
 
 
-"""Internal type aliases and protocols for genomes, phenotypes, and distributions."""
+"""Internal type aliases, protocols, and type validations and normalizations."""
 
 
-from collections.abc import Iterable, Iterator, Mapping, Reversible, Sequence
+from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-
-
-type IterableNotStr[_T] = Iterable[_T] & ~(str | bytes)
-type OrderedNotStr[_T] = (Iterator[_T] | Reversible[_T]) & ~(str | bytes)
 
 
 type Geno = NDArray[np.float64]
@@ -54,11 +50,6 @@ type ToRng = (int
     | None)
 
 
-def as_rng(rng: ToRng) -> np.random.Generator:
-    """Normalize `rng` as a `numpy.random.Generator`, if possible."""
-    return np.random.default_rng(rng)
-
-
 class SupportsRichComparison(Protocol):
     """Protocol for objects supporting all six rich compariton operators."""
 
@@ -76,3 +67,50 @@ class Distribution(Protocol):
     def cdf(self, x: float) -> float: ...
 
     def inv_cdf(self, u: float) -> float: ...
+
+
+def validate_not_str(value: Any, name: str | None = None) -> None:
+    """Raise if `value` is type `str` or `bytes`."""
+    if not isinstance(value, (str, bytes)):
+        return
+    if name is None:
+        raise TypeError("Cannot accept type 'str' or 'bytes'")
+    raise TypeError(f"{name!r} cannot be type 'str' or 'bytes'")
+
+
+def validate_genos(genos: GenoLike) -> None:
+    """Validate that all entries in `genos` lie within ``[0.0, 1.0)``."""
+    genos = np.asarray(genos, np.float64)
+    if not ((genos >= 0.0) & (genos < 1.0)).all():
+        raise ValueError("Genome must only contain values in [0.0, 1.0)")
+
+
+def validate_geno(geno: GenoLike) -> None:
+    """Validate that `geno` is a 1D array with entries in ``[0.0, 1.0)``."""
+    geno = np.asarray(geno, np.float64)
+    if geno.ndim != 1:
+        raise ValueError(f"Genome must be 1D; received shape {geno.shape}")
+    validate_genos(geno)
+
+
+def as_rng(rng: ToRng) -> np.random.Generator:
+    """Normalize `rng` as a `numpy.random.Generator`, if possible."""
+    return np.random.default_rng(rng)
+
+
+def as_int_tuple(value: int | tuple[int, ...]) -> tuple[int, ...]:
+    return value if isinstance(value, tuple) else (value,)
+
+
+def as_valid_genos(genos: GenoLike) -> Geno:
+    """Convert `genos` to a `float64` array and validate its entry bounds."""
+    genos = np.asarray(genos, np.float64)
+    validate_genos(genos)
+    return genos
+
+
+def as_valid_geno(geno: GenoLike) -> Geno:
+    """Convert `geno` to a `float64` array and validate it is 1D in ``[0.0, 1.0)."""
+    geno = np.asarray(geno, np.float64)
+    validate_geno(geno)
+    return geno

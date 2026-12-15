@@ -1,14 +1,13 @@
 import numpy as np
 import pytest
 
-from hypistasis.geno import (
+from hypistasis._typing import (
     as_valid_geno,
     as_valid_genos,
-    random_geno,
     validate_geno,
     validate_genos,
-    zero_geno
 )
+from hypistasis.geno import random_geno, zero_geno
 
 
 def test_zero_geno():

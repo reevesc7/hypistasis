@@ -38,9 +38,10 @@ from ._typing import (
     FrozenPheno,
     ToRng,
     as_rng,
+    as_valid_geno,
 )
 from .domains import Const, Domain, Omit
-from .geno import as_valid_geno, random_geno, zero_geno
+from .geno import random_geno, zero_geno
 from .rules import Always, Rule
 
 

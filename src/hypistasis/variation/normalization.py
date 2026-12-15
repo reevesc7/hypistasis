@@ -21,8 +21,7 @@
 
 import numpy as np
 
-from hypistasis._typing import Geno, GenoLike
-from hypistasis.geno import as_valid_genos
+from hypistasis._typing import Geno, GenoLike, as_valid_genos
 
 
 def reflect_normalize(geno: GenoLike) -> Geno:

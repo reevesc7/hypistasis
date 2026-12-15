@@ -20,8 +20,6 @@
 
 
 from ._typing import (
-    IterableNotStr,
-    OrderedNotStr,
     Geno,
     GenoLike,
     Mask,
@@ -32,8 +30,6 @@ from ._typing import (
 
 
 __all__ = [
-    "IterableNotStr",
-    "OrderedNotStr",
     "Geno",
     "GenoLike",
     "Mask",
