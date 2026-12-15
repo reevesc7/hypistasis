@@ -213,8 +213,16 @@ class FrozenSchema(Mapping[str, Gene]):
         geno = random_geno(self.size, rng=rng)
         return geno, self.pheno(geno, fallbacks, overrides)
 
-    def geno_from(self, pheno: PhenoLike, *, verify: bool = True) -> Geno:
+    def geno_from(
+        self,
+        pheno: PhenoLike,
+        *,
+        verify: bool = True,
+        rng: ToRng | Literal[UNSET] = UNSET,
+    ) -> Geno:
         """Encode a target phenotype mapping into a valid genome array."""
+        if rng is not UNSET:
+            rng = as_rng(rng)
         target = dict(pheno)
         pheno_view = PhenoProxy(target)
         geno = zero_geno(self.size)
@@ -228,7 +236,7 @@ class FrozenSchema(Mapping[str, Gene]):
                 ):
                     target[name] = domain.decode(0.5)
                 value = target.get(name, OMITTED)
-                geno[index] = domain.encode(value)
+                geno[index] = domain.encode(value, rng)
             except Exception as exc:
                 exc.add_note(f"while encoding gene {name!r}: "
                     f"value {value!r} into domain {domain!r}")
